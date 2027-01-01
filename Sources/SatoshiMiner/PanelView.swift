@@ -79,6 +79,15 @@ struct PanelView: View {
                     TextField("Port", value: $model.port, format: .number.grouping(.never)).frame(width: 60)
                 }
             }
+            field("Pool Key (Optional)") {
+                TextField("9auq…", text: $model.poolKey).font(.system(.body, design: .monospaced))
+            }
+            if model.poolKeyLooksValid {
+                Text("With the key from your pool, the connection is encrypted (Stratum V2).")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("This does not look like a pool key.").font(.caption).foregroundStyle(.red)
+            }
             field("Your Bitcoin Address") {
                 TextField("bc1…", text: $model.address).font(.system(.body, design: .monospaced))
             }
@@ -115,7 +124,8 @@ struct PanelView: View {
         case .wait(let reason): return (String(localized: "Paused"), reason.text(idleMinutes: model.idleMinutes))
         case .mine:
             switch model.connection {
-            case .ready: return (String(localized: "Mining"), String(localized: "Working in your mining pool."))
+            case .ready: return (String(localized: "Mining"), model.isEncrypted
+                ? String(localized: "Working in your mining pool, encrypted.") : String(localized: "Working in your mining pool."))
             case .failed(let reason): return (String(localized: "No Connection"), reason)
             case .waitingForWork: return (String(localized: "Waiting for Work"), String(localized: "Your mining pool has not sent a job yet."))
             case .connecting, .disconnected: return (String(localized: "Connecting"), String(localized: "Looking for your mining pool."))

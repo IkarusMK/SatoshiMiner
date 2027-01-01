@@ -11,7 +11,20 @@ final class MinerModel {
     private static let checkWhileWaiting: Duration = .seconds(5)
     private static let checkWhileMining: Duration = .milliseconds(250)
 
-    var host: String { didSet { save(host, "host"); restart() } }
+    var host: String {
+        didSet {
+            // Takes a complete address from the pool apart: stratum2+tcp://host:port/key
+            if let link = PoolLink(host) {
+                host = link.host
+                if let linkPort = link.port { port = Int(linkPort) }
+                poolKey = link.key ?? ""
+            }
+            save(host, "host")
+            restart()
+        }
+    }
+    /// Empty: Stratum V1. Otherwise Stratum V2, encrypted.
+    var poolKey: String { didSet { save(poolKey, "poolKey"); restart() } }
     var port: Int { didSet { save(port, "port"); restart() } }
     var address: String { didSet { save(address, "address"); restart() } }
     var idleMinutes: Int { didSet { save(idleMinutes, "idleMinutes") } }
@@ -34,7 +47,9 @@ final class MinerModel {
     private(set) var loginItemEnabled = SMAppService.mainApp.status == .enabled
     private(set) var problem: String?
 
-    private var totals = MinerStats()
+    /// Latest figures of every mining session since the app started. A pool may
+    /// answer to the last shares after the session has ended.
+    private var sessions: [MinerStats] = []
     private var engine: MinerEngine?
     private var activity: NSObjectProtocol?
     private var pause: Task<Void, Never>?
@@ -43,21 +58,25 @@ final class MinerModel {
 
     var isMining: Bool { engine != nil && connection == .ready }
 
-    var isConfigured: Bool { !cleanHost.isEmpty && UInt16(exactly: port) != nil && port > 0 && addressLooksValid }
-
-    var addressLooksValid: Bool {
-        let value = cleanAddress
-        let isPlain = value.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
-        return isPlain && (26...90).contains(value.count)
-            && (value.lowercased().hasPrefix("bc1") || value.hasPrefix("1") || value.hasPrefix("3"))
+    var isConfigured: Bool {
+        !cleanHost.isEmpty && UInt16(exactly: port) != nil && port > 0 && addressLooksValid && poolKeyLooksValid
     }
 
+    /// A wrong key must never lead to an unencrypted connection.
+    var poolKeyLooksValid: Bool { cleanKey.isEmpty || PoolKey(cleanKey) != nil }
+    var isEncrypted: Bool { PoolKey(cleanKey) != nil }
+
+    /// Includes the checksum, so a typing error cannot give a block away.
+    var addressLooksValid: Bool { BitcoinAddress(cleanAddress)?.isMainnet == true }
+
     private var cleanHost: String { host.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var cleanKey: String { poolKey.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var cleanAddress: String { address.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     init() {
         host = defaults.string(forKey: "host") ?? ""
         port = defaults.object(forKey: "port") as? Int ?? 3335
+        poolKey = defaults.string(forKey: "poolKey") ?? ""
         address = defaults.string(forKey: "address") ?? ""
         idleMinutes = defaults.object(forKey: "idleMinutes") as? Int ?? 5
         intensity = defaults.string(forKey: "intensity").flatMap(Intensity.init) ?? .gentle
@@ -101,12 +120,14 @@ final class MinerModel {
 
     private func startEngine() async {
         guard engine == nil, let port = UInt16(exactly: port) else { return }
-        let pool = PoolSettings(host: cleanHost, port: port, address: cleanAddress, worker: "macbook")
+        let pool = PoolSettings(host: cleanHost, port: port, address: cleanAddress, worker: "macbook",
+                                key: PoolKey(cleanKey))
         let requestedMode = mode
         do {
             let new = try await sensors.makeEngine(pool, intensity)
             // If the settings changed in the meantime, the next check decides again.
             guard mode == requestedMode, pool.host == cleanHost, pool.address == cleanAddress,
+                  pool.key == PoolKey(cleanKey),
                   Int(pool.port) == self.port else { return checkNow() }
             new.setIntensity(intensity)
             new.onConnection = { [weak self, weak new] state in
@@ -115,11 +136,10 @@ final class MinerModel {
                     self.connection = state
                 }
             }
-            new.onStats = { [weak self, weak new] stats in
-                Task { @MainActor in
-                    guard let self, let new, new === self.engine else { return }
-                    self.show(stats)
-                }
+            let number = sessions.count
+            sessions.append(MinerStats())
+            new.onStats = { [weak self] stats in
+                Task { @MainActor in self?.show(stats, session: number) }
             }
             engine = new
             problem = nil
@@ -136,7 +156,6 @@ final class MinerModel {
         guard let engine else { return }
         engine.stop()
         self.engine = nil
-        totals = stats
         stats.hashRate = 0
         connection = .disconnected
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
@@ -147,13 +166,16 @@ final class MinerModel {
         stopEngine()
     }
 
-    /// Adds up all mining sessions since the app started.
-    private func show(_ current: MinerStats) {
-        var sum = current
-        sum.accepted += totals.accepted
-        sum.rejected += totals.rejected
-        sum.blocks += totals.blocks
-        sum.bestDifficulty = max(sum.bestDifficulty, totals.bestDifficulty)
+    private func show(_ current: MinerStats, session: Int) {
+        sessions[session] = current
+        let isRunning = engine != nil && session == sessions.count - 1
+        var sum = MinerStats()
+        sum.hashRate = isRunning ? current.hashRate : stats.hashRate
+        sum.lastError = isRunning ? current.lastError : stats.lastError
+        sum.accepted = sessions.map(\.accepted).reduce(0, +)
+        sum.rejected = sessions.map(\.rejected).reduce(0, +)
+        sum.blocks = sessions.map(\.blocks).reduce(0, +)
+        sum.bestDifficulty = sessions.map(\.bestDifficulty).max() ?? 0
         stats = sum
     }
 

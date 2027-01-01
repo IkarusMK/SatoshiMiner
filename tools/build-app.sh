@@ -17,6 +17,7 @@ if ! log="$(xcrun actool Resources/AppIcon.icon --compile "$app/Contents/Resourc
     exit 1
 fi
 cp -R Resources/*.lproj "$app/Contents/Resources/"
+cp Sources/CSecp256k1/COPYING "$app/Contents/Resources/secp256k1-LICENSE.txt"
 cp "$binary" "$app/Contents/MacOS/SatoshiMiner"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -26,8 +27,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>local.satoshiminer</string>
 <key>CFBundleName</key><string>SatoshiMiner</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.5</string>
-<key>CFBundleVersion</key><string>7</string>
+<key>CFBundleShortVersionString</key><string>1.6</string>
+<key>CFBundleVersion</key><string>8</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIconName</key><string>AppIcon</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>

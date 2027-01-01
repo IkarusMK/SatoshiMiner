@@ -81,11 +81,25 @@ For comparison: a small dedicated miner such as a Bitaxe Gamma does about
 - a MacBook with Apple silicon and macOS 14 or later. Developed and tested on
   one M4 with macOS 27.3 only. Macs without a battery do not mine, because the
   protection relies on the battery sensor.
-- a Stratum V1 mining pool **you trust**, ideally your own. Built for and
-  tested with the pool in [SatoshiCortex](https://github.com/IkarusMK/satoshicortex)
-  (port 3335). The connection is not encrypted, so use it in your home network.
+- a mining pool **you trust**, ideally your own, see *Your pool* below.
 - a Bitcoin address. It is only used as the payout address. The app never asks
   for a private key or seed phrase. If anything does, it is not this app.
+
+## Your pool
+
+- **Stratum V1:** enter host and port, leave the key empty. Built for and tested
+  with the pool in [SatoshiCortex](https://github.com/IkarusMK/satoshicortex)
+  (port 3335). The connection is not encrypted, so use it in your home network.
+- **Stratum V2:** also enter the pool's key, or paste the complete address
+  `stratum2+tcp://host:port/key` into the host field. The connection is
+  encrypted, and the miner refuses any pool that cannot prove it owns the key.
+  It never falls back to V1 by itself. Tested with the official
+  [SRI pool](https://github.com/stratum-mining/sv2-apps) 0.10.0 on regtest, not
+  yet with a pool on mainnet.
+- **The reward:** with V2, the miner looks into every job and stops if less than
+  90 % of a block would go to your address. V1 pools are trusted on this.
+  Pools that pay out shares instead of whole blocks therefore do not work
+  with V2.
 
 ## Build and install
 
@@ -117,6 +131,9 @@ Core on regtest. It needs `PYTHONPATH` with `app/backend` and
 `app/backend/tests` from SatoshiCortex, plus `MINER_CLI`, `SATCORTEX_BITCOIND`
 and `SATCORTEX_POOL_ORDNER` (see `test_mining_stapel.py` there).
 
+`tools/e2e/test_v2_e2e.py` does the same with the official Stratum V2 pool. It
+needs `MINER_CLI`, `BITCOIN_DIR` (Bitcoin Core 32) and `POOL_SV2`.
+
 ## Support
 
 If it makes you smile when the symbol turns solid orange, a coffee is always
@@ -130,5 +147,7 @@ goes to your address.
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE). Not affiliated with Apple or the Bitcoin
+Apache-2.0 — see [LICENSE](LICENSE). `Sources/CSecp256k1` contains files from
+[bitcoin-core/secp256k1](https://github.com/bitcoin-core/secp256k1) under the MIT
+license. Not affiliated with Apple or the Bitcoin
 project.

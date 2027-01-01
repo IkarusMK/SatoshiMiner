@@ -88,7 +88,7 @@ final class StratumTests: XCTestCase {
     func testSubmitLineUsesEightDigitHex() throws {
         func params(_ versionBits: UInt32?) throws -> [String]? {
             let share = Share(jobID: "1a", extranonce2: Data(hex: "00000001")!, time: 0x0f49ab29, nonce: 0xab,
-                              versionBits: versionBits, difficulty: 1, isBlock: false)
+                              versionBits: versionBits, version: 0, difficulty: 1, isBlock: false)
             let line = StratumRequest.submit(id: 9, user: "addr.mac", share: share)
             XCTAssertEqual(line.last, 0x0a)
             return try XCTUnwrap(JSONSerialization.jsonObject(with: line) as? [String: Any])["params"] as? [String]

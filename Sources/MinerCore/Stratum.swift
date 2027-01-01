@@ -12,6 +12,19 @@ public struct StratumJob: Equatable, Sendable {
     let time: UInt32
     let cleanJobs: Bool
 
+    init(id: String, previousHash: Data, coinbase1: Data, coinbase2: Data, branches: [Data],
+         version: UInt32, bits: UInt32, time: UInt32, cleanJobs: Bool) {
+        self.id = id
+        self.previousHash = previousHash
+        self.coinbase1 = coinbase1
+        self.coinbase2 = coinbase2
+        self.branches = branches
+        self.version = version
+        self.bits = bits
+        self.time = time
+        self.cleanJobs = cleanJobs
+    }
+
     init?(params: [Any]) {
         guard params.count >= 9,
               let id = params[0] as? String,
@@ -26,15 +39,8 @@ public struct StratumJob: Equatable, Sendable {
         else { return nil }
         let branches = branchTexts.compactMap(Data.init(hex:)).filter { $0.count == 32 }
         guard branches.count == branchTexts.count else { return nil }
-        self.id = id
-        previousHash = previous
-        coinbase1 = first
-        coinbase2 = second
-        self.branches = branches
-        self.version = version
-        self.bits = bits
-        self.time = time
-        cleanJobs = clean
+        self.init(id: id, previousHash: previous, coinbase1: first, coinbase2: second, branches: branches,
+                  version: version, bits: bits, time: time, cleanJobs: clean)
     }
 
     /// The 80-byte block header with nonce 0.
@@ -70,6 +76,8 @@ public struct Share: Equatable, Sendable {
     let nonce: UInt32
     /// nil if the pool did not agree to version rolling.
     let versionBits: UInt32?
+    /// The complete version field of the header.
+    let version: UInt32
     public let difficulty: Double
     public let isBlock: Bool
 }

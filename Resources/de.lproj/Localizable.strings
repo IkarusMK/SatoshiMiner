@@ -59,3 +59,13 @@
 "The pool stopped responding" = "Der Pool antwortet nicht mehr";
 "The pool closed the connection" = "Der Pool hat die Verbindung beendet";
 "The pool rejects the address: %@" = "Der Pool lehnt die Adresse ab: %@";
+"Pool Key (Optional)" = "Pool-Schlüssel (freiwillig)";
+"9auq…" = "9auq…";
+"With the key from your pool, the connection is encrypted (Stratum V2)." = "Mit dem Schlüssel deines Pools ist die Verbindung verschlüsselt (Stratum V2).";
+"This does not look like a pool key." = "Das sieht nicht nach einem Pool-Schlüssel aus.";
+"Working in your mining pool, encrypted." = "Arbeitet verschlüsselt in deinem MiningPool.";
+"The pool refuses: %@" = "Der Pool lehnt ab: %@";
+"The encrypted connection was damaged." = "Die verschlüsselte Verbindung wurde gestört.";
+"This is not the pool the key belongs to." = "Das ist nicht der Pool, zu dem der Schlüssel gehört.";
+"The pool's certificate is not valid right now. Check the clocks of both computers." = "Das Zertifikat des Pools gilt gerade nicht. Prüfe die Uhrzeit auf beiden Geräten.";
+"The pool would pay a block to a different address." = "Der Pool würde einen Block an eine andere Adresse auszahlen.";

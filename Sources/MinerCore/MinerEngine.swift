@@ -41,7 +41,7 @@ public final class MinerEngine: @unchecked Sendable {
     public var onConnection: ((ConnectionState) -> Void)?
 
     private let gpu: GPUHasher
-    private let client: StratumClient
+    private let client: PoolClient
     private let condition = NSCondition()
     private var work: Work?
     private var intensity: Intensity
@@ -56,7 +56,7 @@ public final class MinerEngine: @unchecked Sendable {
         self.intensity = intensity
         let suggested = difficulty
             ?? Self.typicalHashRate * intensity.duty * Self.secondsPerShare / Self.hashesPerDifficulty
-        client = StratumClient(settings: pool, suggestedDifficulty: suggested)
+        client = PoolClient.make(settings: pool, suggestedDifficulty: suggested)
         client.onWork = { [weak self] in self?.setWork($0) }
         client.onState = { [weak self] in self?.onConnection?($0) }
         client.onShareResult = { [weak self] share, ok, error in self?.record(share, ok: ok, error: error) }
@@ -196,7 +196,8 @@ public final class MinerEngine: @unchecked Sendable {
     }
 
     private static func extranonceBytes(_ value: UInt64, size: Int) -> Data {
-        withUnsafeBytes(of: value.littleEndian) { Data($0.prefix(size)) }
+        let bytes = withUnsafeBytes(of: value.littleEndian) { Data($0.prefix(size)) }
+        return bytes + Data(count: size - bytes.count)
     }
 
     private static func workHeader(_ work: Work, _ extranonce2: UInt64, _ versionBits: UInt32) -> Data {
@@ -227,6 +228,7 @@ public final class MinerEngine: @unchecked Sendable {
                             extranonce2: Self.extranonceBytes(extranonce2, size: work.extranonce2Size),
                             time: work.job.time, nonce: nonce,
                             versionBits: work.versionMask == 0 ? nil : versionBits,
+                            version: work.job.version ^ versionBits,
                             difficulty: difficulty(ofHash: hash),
                             isBlock: Target(bits: work.job.bits).isMet(byHash: hash)),
                       session: work.session)
