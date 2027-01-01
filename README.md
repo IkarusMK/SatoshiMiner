@@ -137,6 +137,11 @@ and `SATCORTEX_POOL_ORDNER` (see `test_mining_stapel.py` there).
 `tools/e2e/test_v2_e2e.py` does the same with the official Stratum V2 pool. It
 needs `MINER_CLI`, `BITCOIN_DIR` (Bitcoin Core 32) and `POOL_SV2`.
 
+## Have a NerdMiner V2?
+
+[SatoshiNerd](https://github.com/IkarusMK/SatoshiNerd) is our firmware for it. It
+mines on the same Stratum V2 pool.
+
 ## Support
 
 If it makes you smile when the symbol turns solid orange, a coffee is always
