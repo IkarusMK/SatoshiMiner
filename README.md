@@ -87,15 +87,17 @@ For comparison: a small dedicated miner such as a Bitaxe Gamma does about
 
 ## Your pool
 
-- **Stratum V1:** enter host and port, leave the key empty. Built for and tested
-  with the pool in [SatoshiCortex](https://github.com/IkarusMK/satoshicortex)
-  (port 3335). The connection is not encrypted, so use it in your home network.
-- **Stratum V2:** also enter the pool's key, or paste the complete address
+- **Stratum V2:** enter host, port and the pool's key, or paste the complete address
   `stratum2+tcp://host:port/key` into the host field. The connection is
   encrypted, and the miner refuses any pool that cannot prove it owns the key.
-  It never falls back to V1 by itself. Tested with the official
+  It never falls back to V1 by itself. This is what
+  [SatoshiCortex](https://github.com/IkarusMK/satoshicortex) speaks from version
+  2.0.0 on (port 3335). Tested with the official
   [SRI pool](https://github.com/stratum-mining/sv2-apps) 0.10.0 on regtest, not
   yet with a pool on mainnet.
+- **Stratum V1:** enter host and port, leave the key empty. Tested with the pool in
+  SatoshiCortex up to 1.12.0. The connection is not encrypted, so use it in your
+  home network.
 - **The reward:** with V2, the miner looks into every job and stops if less than
   90 % of a block would go to your address. V1 pools are trusted on this.
   Pools that pay out shares instead of whole blocks therefore do not work
