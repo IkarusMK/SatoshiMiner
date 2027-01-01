@@ -115,6 +115,9 @@ Open `build/SatoshiMiner.dmg`, drag the app to Applications, start it and enter
 your pool and address. The Bitcoin sign in the menu bar is an outline while
 waiting and filled while mining.
 
+To update, run `git pull` and `tools/build-app.sh` again, quit the app and replace
+the one in Applications. Your settings stay.
+
 The Mac has to be awake to mine; the display may turn off. While mining, the app
 keeps the Mac awake. In sleep or with the lid closed, nothing runs. If an app
 keeps the display awake, such as a film or a video call, the miner waits.
