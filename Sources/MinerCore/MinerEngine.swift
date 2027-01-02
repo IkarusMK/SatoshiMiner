@@ -1,15 +1,17 @@
 import Foundation
 
-/// Share of the time the GPU works. It cools down in between. The efficiency
-/// cores run all the time at every level, they need hardly any power.
+/// How fast the GPU works. The efficiency cores run all the time at every
+/// level, they need hardly any power.
 public enum Intensity: String, CaseIterable, Sendable {
     case gentle, balanced, full
 
-    var duty: Double {
+    /// Part of its full speed the GPU should reach, nil for all of it. Measured
+    /// on an M4: above `balanced` the clock goes up to the maximum.
+    var gpuShare: Double? {
         switch self {
-        case .gentle: 0.25
-        case .balanced: 0.5
-        case .full: 1
+        case .gentle: 0.42
+        case .balanced: 0.53
+        case .full: nil
         }
     }
 }
@@ -28,8 +30,6 @@ public struct MinerStats: Equatable, Sendable {
 /// `start`, one `stop`. After `stop` only the current batches finish (~50 ms);
 /// a share found there still goes to the pool before the connection closes.
 public final class MinerEngine: @unchecked Sendable {
-    private static let batchSeconds = 0.05
-    private static let batchRange = 1 << 16 ... 1 << 26
     /// Around 50 ms on an efficiency core.
     private static let cpuBatch = 1 << 19
     private static let hashesPerDifficulty = 4_294_967_296.0
@@ -55,7 +55,7 @@ public final class MinerEngine: @unchecked Sendable {
         gpu = try GPUHasher()
         self.intensity = intensity
         let suggested = difficulty
-            ?? Self.typicalHashRate * intensity.duty * Self.secondsPerShare / Self.hashesPerDifficulty
+            ?? Self.typicalHashRate * (intensity.gpuShare ?? 1) * Self.secondsPerShare / Self.hashesPerDifficulty
         client = PoolClient.make(settings: pool, suggestedDifficulty: suggested)
         client.onWork = { [weak self] in self?.setWork($0) }
         client.onState = { [weak self] in self?.onConnection?($0) }
@@ -133,9 +133,9 @@ public final class MinerEngine: @unchecked Sendable {
         var target = Target(difficulty: 1)
         var extranonce2: UInt64 = 0
         var word: UInt32 = 0
-        var batch = Self.batchRange.lowerBound
+        var pace = GPUPace()
 
-        while let (next, duty) = waitForWork() {
+        while let (next, share) = waitForWork() {
             if next != current {
                 current = next
                 extranonce2 = UInt64.random(in: 0...UInt64.max)
@@ -144,8 +144,9 @@ public final class MinerEngine: @unchecked Sendable {
                 rolls = next.job.versionRolls(mask: next.versionMask, count: GPUHasher.lanes)
                 heads = rolls.map { Self.workHeader(next, extranonce2, $0) }
             }
-            let count = min(batch, Int(UInt32.max - word) + 1)
-            let begin = Date()
+            Self.sleepPrecisely(pace.delay(share: share, at: Self.now))
+            let begin = Self.now
+            let count = min(max(pace.nextBatch(share: share, at: begin) / heads.count, 1), Int(UInt32.max - word) + 1)
             do {
                 for hit in try gpu.scan(headers: heads, target: target, startWord: word, count: count) {
                     report(hit.nonce, work: next, extranonce2: extranonce2,
@@ -156,17 +157,14 @@ public final class MinerEngine: @unchecked Sendable {
                 pause(5)
                 continue
             }
-            let elapsed = max(Date().timeIntervalSince(begin), 0.0001)
+            pace.finished(count * heads.count, in: Self.now - begin, share: share)
             let (sum, overflow) = word.addingReportingOverflow(UInt32(truncatingIfNeeded: count))
             word = sum
             if overflow {
                 extranonce2 &+= 1
                 heads = rolls.map { Self.workHeader(next, extranonce2, $0) }
             }
-            let ideal = Double(count) * Self.batchSeconds / elapsed
-            batch = Int(min(max(ideal, Double(Self.batchRange.lowerBound)), Double(Self.batchRange.upperBound)))
             countHashes(count * heads.count)
-            if duty < 1 { pause(elapsed * (1 / duty - 1)) }
         }
     }
 
@@ -206,12 +204,22 @@ public final class MinerEngine: @unchecked Sendable {
                         versionBits: versionBits)
     }
 
-    private func waitForWork() -> (Work, Double)? {
+    private func waitForWork() -> (Work, Double?)? {
         condition.lock()
         defer { condition.unlock() }
         while running && work == nil { condition.wait() }
         guard running, let work else { return nil }
-        return (work, intensity.duty)
+        return (work, intensity.gpuShare)
+    }
+
+    private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    /// Ordinary timers are too coarse for the milliseconds between two batches.
+    private static func sleepPrecisely(_ seconds: TimeInterval) {
+        guard seconds > 0 else { return }
+        var base = mach_timebase_info_data_t()
+        mach_timebase_info(&base)
+        mach_wait_until(mach_absolute_time() + UInt64(seconds * 1e9 * Double(base.denom) / Double(base.numer)))
     }
 
     private func pause(_ seconds: TimeInterval) {

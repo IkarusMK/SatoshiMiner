@@ -52,4 +52,14 @@ final class IdlePolicyTests: XCTestCase {
         XCTAssertEqual(check(.always, state(temperature: nil)), .wait(.unknown))
         XCTAssertEqual(check(.always, state(level: nil)), .wait(.unknown))
     }
+
+    /// "Now" ends by itself, so nobody mines on by accident.
+    func testNowEndsAfterAnHour() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertEqual(modeNow(.always, startedAt: start, now: start.addingTimeInterval(3599)), .always)
+        XCTAssertEqual(modeNow(.always, startedAt: start, now: start.addingTimeInterval(3600)), .automatic)
+        XCTAssertEqual(modeNow(.always, startedAt: start, now: start.addingTimeInterval(-60)), .automatic)
+        XCTAssertEqual(modeNow(.off, startedAt: start, now: start.addingTimeInterval(9999)), .off)
+        XCTAssertEqual(modeNow(.automatic, startedAt: start, now: start.addingTimeInterval(9999)), .automatic)
+    }
 }

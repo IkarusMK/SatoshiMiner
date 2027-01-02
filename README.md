@@ -26,7 +26,7 @@ the Mac and stops as soon as you touch it. English and German.
 > [!IMPORTANT]
 > **This is a lottery ticket, not an income.** A MacBook mining around the
 > clock for a whole year at the gentle level has a chance of roughly
-> 1 in 140 million of finding a block (network at 985 EH/s, January 2027). You will
+> 1 in 80 million of finding a block (network at 985 EH/s, January 2027). You will
 > almost certainly never find one, and you pay for the electricity. Run it
 > because it is fun to take part.
 
@@ -48,14 +48,14 @@ wear. There is no warranty; you run this at your own risk.
 ## What we measured
 
 MacBook Pro 14" with M4 (10 GPU cores, 4 performance and 6 efficiency cores),
-macOS 27.3, on mains power, battery at 100 %:
+macOS 27.3, on mains power, battery at 100 %, display off:
 
 | Level | Hash rate | Whole Mac | Chip, hottest | Battery | Measured for |
 |---|---|---|---|---|---|
-| Idle, not mining | – | 11 W | – | – | 5 s |
-| **Gentle** (default) | 136 MH/s | 15 W | 52 °C | 28 °C | 3 min |
-| Balanced | 198 MH/s | 17 W | 54 °C | 28 °C | 2 min |
-| Full | 485 MH/s | 32 W | 73 °C, still rising | 28 °C | 1 min |
+| Idle, not mining | – | 1 W | – | – | 3 s |
+| **Gentle** (default) | 238 MH/s | 6 W | 46 °C | 26 °C | 3 min |
+| Balanced | 290 MH/s | 10 W | 51 °C | 26 °C | 3 min |
+| Full | 515 MH/s | 28 W | 67 °C, still rising | 26 °C | 1 min |
 
 These are short runs on one machine. Yours will differ with chip, room
 temperature and whatever else is running. Runs over several hours have not been
@@ -66,14 +66,19 @@ For comparison: a small dedicated miner such as a Bitaxe Gamma does about
 
 ## How it gets there
 
+- **Low clock instead of short sprints:** at Gentle and Balanced, the GPU gets a
+  small, equal portion of work every 2 ms. macOS then picks a low clock and
+  voltage, where a hash costs less than half the energy. Version 1.6 worked in
+  50 ms sprints at the highest clock: 113 MH/s at Gentle and 149 MH/s at
+  Balanced, measured side by side with 1.7.
 - **GPU:** hashes four block headers at once that differ only in their version
   bits (version rolling, BIP 310/320), so part of the work is done once instead
   of four times. About 13 % faster. Falls back to one header at a time if the
   pool does not support it.
 - **Efficiency cores:** use the SHA-256 instructions of the processor. About
   56 MH/s for hardly any extra power.
-- **Performance cores stay out of it.** With them, full load rose from 30 to
-  43 W. Not worth it here.
+- **Performance cores stay out of it.** They add about 125 MH/s for about 16 W.
+  The GPU does about twice as much per watt.
 - **Every hit is recomputed** with Apple's CryptoKit before it goes to the pool.
 
 ## Requirements

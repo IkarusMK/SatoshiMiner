@@ -24,6 +24,10 @@ struct PanelView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            if let end = model.nowEnds?.formatted(date: .omitted, time: .shortened) {
+                Text("Until \(end), then only when idle again.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if panel.showsSettings { settings }
             if let problem = model.problem ?? model.stats.lastError {
                 Text(problem).font(.caption).foregroundStyle(.secondary)

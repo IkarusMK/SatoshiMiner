@@ -31,6 +31,15 @@ public enum Protection {
     public static let minimumBatteryLevel = 80
 }
 
+/// How long "Now" lasts before the Mac goes back to mining only when idle.
+public let nowDuration: TimeInterval = 3600
+
+/// The mode that applies at `now`. A clock set back also ends "Now".
+public func modeNow(_ mode: MiningMode, startedAt start: Date, now: Date) -> MiningMode {
+    guard mode == .always else { return mode }
+    return (0..<nowDuration).contains(now.timeIntervalSince(start)) ? .always : .automatic
+}
+
 public func decide(_ mode: MiningMode, _ state: SystemState, idleMinutes: Int, wasMining: Bool) -> Decision {
     if mode == .off { return .wait(.off) }
 

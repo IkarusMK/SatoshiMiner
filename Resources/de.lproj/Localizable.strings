@@ -9,6 +9,7 @@
 "Off" = "Aus";
 "When Idle" = "Im Leerlauf";
 "Now" = "Jetzt";
+"Until %@, then only when idle again." = "Bis %@ Uhr, danach wieder nur im Leerlauf.";
 "Done" = "Fertig";
 "Settings" = "Einstellungen";
 "Quit" = "Beenden";

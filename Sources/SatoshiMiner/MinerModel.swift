@@ -33,7 +33,8 @@ final class MinerModel {
     }
     var mode: MiningMode {
         didSet {
-            // "Now" only lasts until the app quits.
+            // "Now" lasts an hour, or until the app quits.
+            if mode == .always { nowStarted = Date() }
             save((mode == .always ? .automatic : mode).rawValue, "mode")
             if mode == .off { stopEngine() }
             checkNow()
@@ -52,9 +53,13 @@ final class MinerModel {
     private var sessions: [MinerStats] = []
     private var engine: MinerEngine?
     private var activity: NSObjectProtocol?
+    private var nowStarted = Date.distantPast
     private var pause: Task<Void, Never>?
     private let sensors = SensorReader()
     private let defaults = UserDefaults.standard
+
+    /// When "Now" ends by itself.
+    var nowEnds: Date? { mode == .always ? nowStarted.addingTimeInterval(nowDuration) : nil }
 
     var isMining: Bool { engine != nil && connection == .ready }
 
@@ -113,6 +118,8 @@ final class MinerModel {
     private func evaluate() async {
         let state = await sensors.read()
         if batteryTemperature != state.batteryTemperature { batteryTemperature = state.batteryTemperature }
+        let current = modeNow(mode, startedAt: nowStarted, now: Date())
+        if current != mode { mode = current }
         let new = decide(mode, state, idleMinutes: idleMinutes, wasMining: engine != nil)
         if new != decision { decision = new }
         if new == .mine, isConfigured { await startEngine() } else { stopEngine() }
